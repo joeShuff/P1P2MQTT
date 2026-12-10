@@ -80,7 +80,7 @@
 #define SERIAL_MAGICSTRING "1P2P" // Serial input line should start with SERIAL_MAGICSTRING, otherwise input line is ignored
 #endif /* F_CPU */
 
-#define WELCOMESTRING "P1P2Monitor v0.9.59rc14"
+#define WELCOMESTRING "P1P2Monitor v0.9.59rc14-leds"
 #define SW_PATCH_VERSION 59
 #define SW_MINOR_VERSION 9
 #define SW_MAJOR_VERSION 0
@@ -186,6 +186,7 @@
 
 
 #define EEPROM_ADDRESS_VERSION             0x09
+#define EEPROM_ADDRESS_LEDS                0x0C // 1 byte: 0 = activity LEDs off, other (incl. 0xFF unprogrammed) = on
 #define EEPROM_ADDRESS_SIGNATURE           0x10 // should be last, in view of unspecified strlen(EEPROM_SIGNATURE)
 
 #ifdef E_SERIES

@@ -5,6 +5,7 @@
  * handles only 0E/0F pseudo-packets
  *
  * version history
+ * 20261209 Activity_LEDs switch (pseudo 00000F byte 20, ATmega command B0/B1)
  * 20240605 v0.9.53 V_Interface entity is voltage
  * 20240519 v0.9.49 hysteresis-check for V_Interface
  * 20240515 v0.9.46 separated common pseudo code handling into P1P2_Pseudo.h
@@ -237,6 +238,18 @@
         case   17 : KEY4_PUB_CONFIG_CHECK_ENTITY("ATmega_Uptime");                                             HASECONDS;         maxOutputFilter = 2;                    VALUE_u32_LE;
         case   18 : HACONFIG; HAVOLTAGE; KEY1_PUB_CONFIG_CHECK_ENTITY("V_Interface");      HYST_U8(1);                            maxOutputFilter = 2;                    VALUE_u8div10;
         case   19 : KEY1_PUB_CONFIG_CHECK_ENTITY("V_3V3_ATmega");                                                                 maxOutputFilter = 2;                    VALUE_u8div10;
+        case   20 : HACONFIG;
+                    maxOutputFilter = 9; // overrule = 1
+                    CHECK(1);
+                    KEY("Activity_LEDs"); // on: read/write/error LEDs operate normally, off: they stay dark (ATmega command B0/B1)
+                    QOS_SWITCH;
+                    if (pubHa) {
+                      HADEVICE_SWITCH;
+                      HADEVICE_SWITCH_PAYLOADS("B0", "B1");
+                      PUB_CONFIG;
+                    }
+                    CHECK_ENTITY;
+                    VALUE_u8;
         default   : return 0;
       }
       case 0x40 : switch (payloadIndex) {
