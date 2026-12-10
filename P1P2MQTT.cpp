@@ -264,7 +264,6 @@ volatile uint8_t irq_ovf = 0, irq_busy = 0;
 static bool _use_ADC = false;
 static bool _ledRW_reverse = false;
 static volatile bool _ledsOff = false;
-static bool _ledsInit = false;
 static byte ADMUX0 = 0;
 static byte ADMUX1 = 0;
 static uint16_t V0min = 0x3FF << ADC_AVG_SHIFT;
@@ -366,10 +365,9 @@ void P1P2MQTT::ledError(bool ledOn) {
 }
 
 // setLeds(false) switches all 4 LEDs off and keeps them off until setLeds(true)
-// may be called before begin(); pins are only touched after begin()
+// may be called before begin()
 void P1P2MQTT::setLeds(bool ledsOn) {
   _ledsOff = !ledsOn;
-  if (!_ledsInit) return;
   if (ledsOn) {
     DIGITAL_SET_LED_POWER;
   } else {
@@ -378,10 +376,6 @@ void P1P2MQTT::setLeds(bool ledsOn) {
     DIGITAL_RESET_LED_WRITE;
     DIGITAL_RESET_LED_ERROR;
   }
-}
-
-bool P1P2MQTT::getLeds() {
-  return !_ledsOff;
 }
 
 /****************************************/
@@ -446,7 +440,6 @@ void P1P2MQTT::begin(uint32_t baud, bool use_ADC /* = false */, uint8_t ADC_pin0
   pinMode(LED_ERROR, OUTPUT);
 
   _ledRW_reverse = ledRW_reverse;
-  _ledsInit = true;
   // reset first so LEDs stay dark if setLeds(false) was called before begin()
   DIGITAL_RESET_LED_POWER;
   DIGITAL_RESET_LED_READ;

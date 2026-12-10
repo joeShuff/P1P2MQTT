@@ -223,7 +223,6 @@ public:
         void ledPower(bool ledOn);
         void ledError(bool ledOn);
         void setLeds(bool ledsOn); // false: all LEDs off and suppressed
-        bool getLeds();
 #ifdef MHI_SERIES
 private:
        static void writebyte(uint8_t byte);
