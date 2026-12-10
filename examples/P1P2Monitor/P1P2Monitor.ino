@@ -285,7 +285,7 @@ uint8_t counterCycleStealDelay = 0;
 
 static char RS[RS_SIZE];
 static byte WB[WB_SIZE];
-static bool ledsOn = true; // false: all LEDs off (command B0/B1, stored in EEPROM)
+static bool ledsOn = true; // false: activity LEDs off (command B0/B1, stored in EEPROM)
 static byte RB[RB_SIZE];
 static errorbuf_t EB[RB_SIZE];
 
@@ -475,13 +475,13 @@ void setup() {
     model = INIT_MODEL;
   }
   ledsOn = (EEPROM.read(EEPROM_ADDRESS_LEDS) != 0);
-  P1P2MQTT.setLeds(ledsOn);
   printWelcomeString(true);
   // 0 v1.0 no ADC
   // 1 v1.1 use ADC6 and ADC7
   // 2 v1.2 use ADC0 and ADC1, reverse R,W LEDs
   // 3 v1.3 use ADC6 and ADC7, reverse R,W LEDs
   P1P2MQTT.begin(9600, ATmegaHwID ? true : false, ((ATmegaHwID & 0x01) == 0x01) ? 6 : 0, ((ATmegaHwID & 0x01) == 0x01) ? 7 : 1,  (ATmegaHwID >= 2));
+  P1P2MQTT.setLeds(ledsOn); // after begin(), so the all-on LED flash at boot still happens
   P1P2MQTT.setEcho(echo);
 #ifdef MHI_SERIES
   P1P2MQTT.setMHI(mhiFormat);
@@ -998,15 +998,15 @@ byte writeBudget_prev = 0;
           switch (*(RSp - 1)) { // in use by ESP: adhjpsz(v), in use by ATmega: bcefgiklmnoqtuvwx, available: ry
             case '\0': // Serial_println(F("* Empty line received"));
                       break;
-            case 'b': // B0 all LEDs off, B1 LEDs on (stored in EEPROM), B reports
+            case 'b': // B0 activity LEDs off, B1 on (stored in EEPROM), B reports
             case 'B': if (scanint(RSp, temp) == 1) {
                         ledsOn = (temp != 0);
                         P1P2MQTT.setLeds(ledsOn);
                         EEPROM.update(EEPROM_ADDRESS_LEDS, ledsOn ? 1 : 0);
                         pseudo0F = 9;
-                        Serial_print(F("* LEDs set to "));
+                        Serial_print(F("* Activity LEDs set to "));
                       } else {
-                        Serial_print(F("* LEDs "));
+                        Serial_print(F("* Activity LEDs "));
                       }
                       Serial_println(ledsOn ? F("on") : F("off"));
                       break;
