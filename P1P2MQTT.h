@@ -222,6 +222,8 @@ public:
         void ADC_results(uint16_t &V0_min, uint16_t &V0_max, uint32_t &V0_avg, uint16_t &V1_min, uint16_t &V1_max, uint32_t &V1_avg);
         void ledPower(bool ledOn);
         void ledError(bool ledOn);
+        void setLeds(bool ledsOn); // false: all LEDs off and suppressed
+        bool getLeds();
 #ifdef MHI_SERIES
 private:
        static void writebyte(uint8_t byte);
