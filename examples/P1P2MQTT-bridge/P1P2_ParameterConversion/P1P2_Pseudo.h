@@ -5,7 +5,7 @@
  * handles only 0E/0F pseudo-packets
  *
  * version history
- * 20261209 LEDs switch (pseudo 00000F byte 20, ATmega command B0/B1)
+ * 20261209 Activity_LEDs switch (pseudo 00000F byte 20, ATmega command B0/B1)
  * 20240605 v0.9.53 V_Interface entity is voltage
  * 20240519 v0.9.49 hysteresis-check for V_Interface
  * 20240515 v0.9.46 separated common pseudo code handling into P1P2_Pseudo.h
@@ -241,7 +241,7 @@
         case   20 : HACONFIG;
                     maxOutputFilter = 9; // overrule = 1
                     CHECK(1);
-                    KEY("LEDs"); // on: P1P2-ESP-interface LEDs operate normally, off: all LEDs dark (ATmega command B0/B1)
+                    KEY("Activity_LEDs"); // on: read/write/error LEDs operate normally, off: they stay dark (ATmega command B0/B1)
                     QOS_SWITCH;
                     if (pubHa) {
                       HADEVICE_SWITCH;
