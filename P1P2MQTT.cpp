@@ -119,7 +119,7 @@
 #define LED_ERROR                       LED_BUILTIN
 #define DIGITAL_RESET_LED_ERROR         (PORTB &= 0x7F)
 #define DIGITAL_WRITE_LED_ERROR(val)    ((val) ? (PORTB |= 0x80) : (PORTB &= 0x7F))
-#define DIGITAL_SET_LED_ERROR           (PORTB |= 0x80)
+#define DIGITAL_SET_LED_ERROR           (_ledsOff ? 0 : (PORTB |= 0x80))
 
 #elif ((defined __AVR_ATmega328P__) || (defined __AVR_ATmega328PB__))
 
@@ -159,7 +159,7 @@
 // use LED_BUILTIN (on PB5) on Arduino Uno
 #define LED_ERROR                       LED_BUILTIN
 #define DIGITAL_WRITE_LED_ERROR(val)    ((val) ? (PORTB |= 0x20) : (PORTB &= 0xDF)) // assume PB5 on Arduino Uno
-#define DIGITAL_SET_LED_ERROR           (PORTB |= 0x20)
+#define DIGITAL_SET_LED_ERROR           (_ledsOff ? 0 : (PORTB |= 0x20))
 #define DIGITAL_RESET_LED_ERROR         (PORTB &= 0xDF)
 
 #else /* __AVR_ATmega2560__ */
@@ -169,7 +169,7 @@
 #if F_CPU <= 8000000L
 // Assume we are on P1P2-ESP-interface with LED_ERROR on PD3, overrule earlier defines
 #define LED_ERROR PD3
-#define DIGITAL_SET_LED_ERROR           (PORTD |= 0x1C)
+#define DIGITAL_SET_LED_ERROR           (_ledsOff ? 0 : (PORTD |= 0x1C))
 #define DIGITAL_RESET_LED_ERROR         (PORTD &= 0xE3)
 #define DIGITAL_WRITE_LED_ERROR(val)    ((val) ? (PORTD |= 0x1C) : (PORTD &= 0xE3))
 #endif /* F_CPU */
@@ -184,16 +184,18 @@
 #define LED_POWER PC2
 #define LED_READ PD6
 #define LED_WRITE PD5
-#define DIGITAL_SET_LED_POWER           (PORTC |= 0x04)
+#define DIGITAL_SET_LED_POWER           (_ledsOff ? 0 : (PORTC |= 0x04))
 #define DIGITAL_RESET_LED_POWER         (PORTC &= 0xFB)
 #define DIGITAL_WRITE_LED_POWER(val)    ((val) ? (DIGITAL_SET_LED_POWER) : (DIGITAL_RESET_LED_POWER))
 
 #define DIGITAL_WRITE_LED_ERROR(val)    ((val) ? (DIGITAL_SET_LED_ERROR) : (DIGITAL_RESET_LED_ERROR))
 
+// all DIGITAL_SET_LED_* macros are suppressed while _ledsOff is set (see setLeds()); RESET macros always work
+
 // v1.2 uses LEDs to 3V3 instead of to GND for R,W
-#define DIGITAL_SET_LED_READ            { if (_ledRW_reverse) { PORTD &= 0xBF;} else { PORTD |= 0x40;}}
+#define DIGITAL_SET_LED_READ            { if (!_ledsOff) { if (_ledRW_reverse) { PORTD &= 0xBF;} else { PORTD |= 0x40;}}}
 #define DIGITAL_RESET_LED_READ          { if (_ledRW_reverse) { PORTD |= 0x40;} else { PORTD &= 0xBF;}}
-#define DIGITAL_SET_LED_WRITE           { if (_ledRW_reverse) { PORTD &= 0xDF;} else { PORTD |= 0x20;}}
+#define DIGITAL_SET_LED_WRITE           { if (!_ledsOff) { if (_ledRW_reverse) { PORTD &= 0xDF;} else { PORTD |= 0x20;}}}
 #define DIGITAL_RESET_LED_WRITE         { if (_ledRW_reverse) { PORTD |= 0x20;} else { PORTD &= 0xDF;}}
 
 // timer2 for milliseconds, timer0 for seconds
@@ -261,6 +263,8 @@ volatile uint8_t irq_ovf = 0, irq_busy = 0;
 
 static bool _use_ADC = false;
 static bool _ledRW_reverse = false;
+static volatile bool _ledsOff = false;
+static bool _ledsInit = false;
 static byte ADMUX0 = 0;
 static byte ADMUX1 = 0;
 static uint16_t V0min = 0x3FF << ADC_AVG_SHIFT;
@@ -361,6 +365,25 @@ void P1P2MQTT::ledError(bool ledOn) {
   DIGITAL_WRITE_LED_ERROR(ledOn);
 }
 
+// setLeds(false) switches all 4 LEDs off and keeps them off until setLeds(true)
+// may be called before begin(); pins are only touched after begin()
+void P1P2MQTT::setLeds(bool ledsOn) {
+  _ledsOff = !ledsOn;
+  if (!_ledsInit) return;
+  if (ledsOn) {
+    DIGITAL_SET_LED_POWER;
+  } else {
+    DIGITAL_RESET_LED_POWER;
+    DIGITAL_RESET_LED_READ;
+    DIGITAL_RESET_LED_WRITE;
+    DIGITAL_RESET_LED_ERROR;
+  }
+}
+
+bool P1P2MQTT::getLeds() {
+  return !_ledsOff;
+}
+
 /****************************************/
 /**          Initialization            **/
 /****************************************/
@@ -423,6 +446,12 @@ void P1P2MQTT::begin(uint32_t baud, bool use_ADC /* = false */, uint8_t ADC_pin0
   pinMode(LED_ERROR, OUTPUT);
 
   _ledRW_reverse = ledRW_reverse;
+  _ledsInit = true;
+  // reset first so LEDs stay dark if setLeds(false) was called before begin()
+  DIGITAL_RESET_LED_POWER;
+  DIGITAL_RESET_LED_READ;
+  DIGITAL_RESET_LED_WRITE;
+  DIGITAL_RESET_LED_ERROR;
   DIGITAL_SET_LED_POWER;
   DIGITAL_SET_LED_READ;
   DIGITAL_SET_LED_WRITE;
