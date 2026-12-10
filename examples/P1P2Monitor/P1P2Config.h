@@ -186,6 +186,7 @@
 
 
 #define EEPROM_ADDRESS_VERSION             0x09
+#define EEPROM_ADDRESS_LEDS                0x0C // 1 byte: 0 = all LEDs off, other (incl. 0xFF unprogrammed) = LEDs on
 #define EEPROM_ADDRESS_SIGNATURE           0x10 // should be last, in view of unspecified strlen(EEPROM_SIGNATURE)
 
 #ifdef E_SERIES
